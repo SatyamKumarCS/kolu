@@ -831,3 +831,67 @@ describe("recordPhases — the loading gate's input", () => {
     });
   });
 });
+
+describe("isWorktreeShared", () => {
+  /** A terminal standing at `cwd` in the checkout rooted at `repoRoot`. */
+  function at(repoRoot: string, cwd: string, parentId?: TerminalId): TestMeta {
+    return {
+      cwd,
+      ...(parentId && { parentId }),
+      git: {
+        kind: "repo",
+        info: {
+          repoRoot,
+          repoName: "p",
+          worktreePath: cwd,
+          branch: "feat",
+          isWorktree: true,
+          mainRepoRoot: "/p",
+          remoteUrl: null,
+        },
+      },
+    } as unknown as TestMeta;
+  }
+
+  const FEAT = "/p/.worktrees/feat";
+
+  async function sharedWith(records: Record<string, TestMeta>) {
+    return await createRoot(async (dispose) => {
+      const ids = tids(...Object.keys(records));
+      bag.keys = () => ids;
+      bag.metaOf = (id) => records[id];
+      bag.clockOffset = () => 0;
+      const { isWorktreeShared } = useTerminalMetadata({ list: () => ids });
+      await settle();
+      const shared = isWorktreeShared(FEAT, ids[0] as TerminalId);
+      dispose();
+      return shared;
+    });
+  }
+
+  it("counts another terminal at the worktree's root", async () => {
+    expect(await sharedWith({ a: at(FEAT, FEAT), b: at(FEAT, FEAT) })).toBe(
+      true,
+    );
+  });
+
+  it("counts another terminal in a subfolder of the worktree (#2519)", async () => {
+    expect(
+      await sharedWith({ a: at(FEAT, FEAT), b: at(FEAT, `${FEAT}/src`) }),
+    ).toBe(true);
+  });
+
+  it("does not count a terminal in a different worktree", async () => {
+    const other = "/p/.worktrees/feat-2";
+    expect(await sharedWith({ a: at(FEAT, FEAT), b: at(other, other) })).toBe(
+      false,
+    );
+  });
+
+  it("does not count the closing terminal's own split", async () => {
+    const [a] = tids("a");
+    expect(
+      await sharedWith({ a: at(FEAT, FEAT), b: at(FEAT, `${FEAT}/src`, a) }),
+    ).toBe(false);
+  });
+});

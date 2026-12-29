@@ -107,10 +107,10 @@ export function useWorktreeOps(deps: {
       const meta = store.getMetadata(id);
       // Only a resolved worktree is removed; `none`/`unresolved` remove nothing.
       const git = meta?.git;
-      const worktreePath =
-        git?.kind === "repo" && git.info.isWorktree
-          ? git.info.worktreePath
-          : null;
+      // By its root: git refuses to remove a worktree named by a subfolder, and
+      // `worktreePath` is the terminal's cwd (#2519).
+      const worktreeRoot =
+        git?.kind === "repo" && git.info.isWorktree ? git.info.repoRoot : null;
       if (sleepingArm(meta)) {
         // No PTY to kill — discard the dormant subtree, then fall through to
         // remove the worktree. If the discard failed (toasted by handleDiscard),
@@ -127,20 +127,23 @@ export function useWorktreeOps(deps: {
       } else {
         yield* deps.handleKillWithSubs(id);
       }
-      if (!worktreePath) return;
+      if (!worktreeRoot) return;
       const tid = toast.loading("Removing worktree…");
-      yield* activePadiRpc.git.worktreeRemove({ worktreePath }).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => toast.success("Worktree removed", { id: tid })),
-        ),
-        Effect.catch((err) =>
-          Effect.sync(() => {
-            toast.error(`Failed to remove worktree: ${toError(err).message}`, {
-              id: tid,
-            });
-          }),
-        ),
-      );
+      yield* activePadiRpc.git
+        .worktreeRemove({ worktreePath: worktreeRoot })
+        .pipe(
+          Effect.tap(() =>
+            Effect.sync(() => toast.success("Worktree removed", { id: tid })),
+          ),
+          Effect.catch((err) =>
+            Effect.sync(() => {
+              toast.error(
+                `Failed to remove worktree: ${toError(err).message}`,
+                { id: tid },
+              );
+            }),
+          ),
+        );
     });
   }
 

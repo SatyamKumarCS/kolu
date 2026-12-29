@@ -64,6 +64,12 @@ const CloseConfirm: Component<{
     return git?.kind === "repo" ? git.info : undefined;
   };
   const isWorktree = () => repo()?.isWorktree ?? false;
+  /** The folder the dialog names: a worktree's root, because that is what
+   *  removal deletes, else the terminal's own cwd. */
+  const folder = () => {
+    const git = repo();
+    return git?.isWorktree ? git.repoRoot : git?.worktreePath;
+  };
   const removalEligibility = () => props.target?.worktreeRemoval;
   const canRemoveWorktree = () =>
     isWorktree() && removalEligibility()?.eligible === true;
@@ -153,7 +159,7 @@ const CloseConfirm: Component<{
               </div>
             )}
           </Show>
-          <Show when={repo()?.worktreePath}>
+          <Show when={folder()}>
             {(path) => (
               <div class="text-xs text-fg-3 truncate" title={path()}>
                 {path()}

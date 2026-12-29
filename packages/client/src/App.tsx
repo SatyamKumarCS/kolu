@@ -246,12 +246,12 @@ const App: Component = () => {
     }
     const splitCount = store.getDisplayInfo(id)?.subCount ?? 0;
     // Only a resolved worktree offers removal; `none`/`unresolved` offer none.
-    const worktreePath =
+    const worktreeRoot =
       meta.git.kind === "repo" && meta.git.info.isWorktree
-        ? meta.git.info.worktreePath
+        ? meta.git.info.repoRoot
         : undefined;
-    const worktreeRemoval = worktreePath
-      ? store.isWorktreeShared(worktreePath, id)
+    const worktreeRemoval = worktreeRoot
+      ? store.isWorktreeShared(worktreeRoot, id)
         ? ({ eligible: false, reason: "sharedWithOtherTerminals" } as const)
         : ({ eligible: true } as const)
       : undefined;

@@ -530,21 +530,24 @@ export function useTerminalMetadata(deps: {
     return [tileId, ...getSplitPaneIds(tileId)];
   }
 
-  /** True if any terminal outside of `excludeId`'s tree is also on
-   *  `worktreePath`. Callers use this to decide whether removing the
-   *  worktree would yank it out from under a live terminal.
+  /** True if any terminal outside of `excludeId`'s tree is also in the
+   *  worktree rooted at `worktreeRoot`. Callers use this to decide whether
+   *  removing the worktree would yank it out from under a live terminal.
+   *
+   *  Compared by `repoRoot`, the checkout's root. `worktreePath` is the
+   *  terminal's own cwd, so a terminal in a subfolder would not match (#2519).
    *
    *  A nested descendant of a different top-level must also count: its git
    *  metadata is derived from its own CWD and it survives when
    *  `excludeId` dies. */
   function isWorktreeShared(
-    worktreePath: string,
+    worktreeRoot: string,
     excludeId: TerminalId,
   ): boolean {
     const onWorktree = (id: TerminalId) => {
       // A terminal whose git is `none` or `unresolved` is on no worktree.
       const git = getMetadata(id)?.git;
-      return git?.kind === "repo" && git.info.worktreePath === worktreePath;
+      return git?.kind === "repo" && git.info.repoRoot === worktreeRoot;
     };
     return terminalIds().some((otherId) => {
       if (otherId === excludeId) return false;

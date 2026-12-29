@@ -136,6 +136,33 @@ Feature: Git worktree management
     Then the workspace switcher should have 1 fewer terminal entry
     And there should be no page errors
 
+  Scenario: Remove option is hidden when another terminal is in a subfolder of the worktree
+    When I set up a git repo at "/tmp/kolu-wt-shared-sub"
+    And I add a git worktree at "/tmp/kolu-wt-shared-sub/.worktrees/shared-wt" in repo "/tmp/kolu-wt-shared-sub" on branch "shared-wt"
+    And I run "mkdir /tmp/kolu-wt-shared-sub/.worktrees/shared-wt/sub && cd /tmp/kolu-wt-shared-sub/.worktrees/shared-wt/sub"
+    Then the header CWD should show "shared-wt/sub"
+    When I create a terminal
+    And I run "cd /tmp/kolu-wt-shared-sub/.worktrees/shared-wt"
+    Then the header should show a branch name
+    When I open the command palette
+    And I select "Close terminal" in the palette
+    Then the close confirmation should be visible
+    And the close confirmation should not offer worktree removal because "sharedWithOtherTerminals"
+    And there should be no page errors
+
+  Scenario: Remove works from a subfolder of the worktree
+    When I set up a git repo at "/tmp/kolu-wt-remove-sub"
+    And I add a git worktree at "/tmp/kolu-wt-remove-sub/.worktrees/gone-wt" in repo "/tmp/kolu-wt-remove-sub" on branch "gone-wt"
+    And I run "mkdir /tmp/kolu-wt-remove-sub/.worktrees/gone-wt/sub && cd /tmp/kolu-wt-remove-sub/.worktrees/gone-wt/sub"
+    Then the header CWD should show "gone-wt/sub"
+    And the header should show a branch name
+    When I open the command palette
+    And I select "Close terminal" in the palette
+    Then the close confirmation should be visible
+    When I confirm worktree removal
+    Then a toast should appear with text "Worktree removed"
+    And there should be no page errors
+
   # Sub-terminal create-via-palette in a worktree-spawned terminal stalls
   # waiting for [data-sub-terminal] to appear. Reproduces only when the
   # right panel is open AND the parent was created through the worktree
